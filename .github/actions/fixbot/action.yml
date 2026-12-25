@@ -1,0 +1,87 @@
+name: "FixBot Repair Suggestion"
+description: "Runs FixBot in an isolated Docker sandbox to propose a small reviewable diff for failing Python tests. NEVER auto-merges or pushes."
+
+inputs:
+  test-cmd:
+    description: "Failing test command (e.g. 'pytest tests/test_foo.py')"
+    required: true
+  full-test-cmd:
+    description: "Full test suite command for regression checking"
+    required: false
+    default: "pytest"
+  provider:
+    description: "LLM provider: groq | gemini | openrouter | ollama"
+    required: false
+    default: "groq"
+  repo-visibility:
+    description: "Repository visibility: public | private"
+    required: false
+    default: "public"
+  config-path:
+    description: "Optional path to fixbot.toml"
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Build FixBot sandbox image
+      shell: bash
+      run: docker build -f "${{ github.action_path }}/../../../Dockerfile.sandbox" -t fixbot-sandbox:latest .
+
+    - name: Install FixBot
+      shell: bash
+      run: pip install "${{ github.action_path }}/../../.."
+
+    - name: Run FixBot (read-only proposal only — never pushes or merges)
+      shell: bash
+      continue-on-error: true
+      run: |
+        CFG_FLAG=""
+        if [ -n "${{ inputs.config-path }}" ]; then
+          CFG_FLAG="--config ${{ inputs.config-path }}"
+        fi
+        fixbot $CFG_FLAG run \
+          --repo "${{ github.workspace }}" \
+          --test-cmd "${{ inputs.test-cmd }}" \
+          --full-test-cmd "${{ inputs.full-test-cmd }}" \
+          --provider "${{ inputs.provider }}" \
+          --sandbox docker \
+          --json > fixbot_result.json
+
+    - name: Write summary to GitHub Step Summary
+      shell: bash
+      run: |
+        python - <<'PY'
+        import json, os
+        with open("fixbot_result.json", "r", encoding="utf-8") as fh:
+            res = json.load(fh)
+        lines = [
+            "## FixBot Repair Proposal (Human Approval Required)",
+            f"- **Outcome:** {'FIXED' if res['success'] else 'FAILED'} (`{res['reason']}`)",
+            f"- **Provider / Model:** `{res['provider']}` / `{res['model']}`",
+            f"- **Tokens:** {res['usage']['total_tokens']} | **Steps:** {res['usage']['steps']} | **Cost:** ${res['usage']['cost_usd']:.6f}",
+            f"- **Explanation:** {res['explanation']}",
+        ]
+        if res.get("diff"):
+            lines += ["", "```diff", res["diff"].rstrip(), "```"]
+        summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary_path:
+            with open(summary_path, "a", encoding="utf-8") as out:
+                out.write("\n".join(lines) + "\n")
+        PY
+
+    - name: Upload patch & audit log artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: fixbot-proposal
+        path: |
+          fixbot_result.json
+          .fixbot_runs/*/fix.patch
+          .fixbot_runs/*/events.jsonl
+        if-no-files-found: warn

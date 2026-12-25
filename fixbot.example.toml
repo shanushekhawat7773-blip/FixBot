@@ -1,0 +1,80 @@
+# FixBot Configuration — switch providers in ONE file.
+# NEVER put real API keys in this file. Always use environment variables:
+#   GEMINI_API_KEY       (for provider = "gemini")
+#   GROQ_API_KEY         (for provider = "groq")
+#   OPENROUTER_API_KEY   (for provider = "openrouter")
+#   No key needed        (for provider = "ollama" local)
+
+[fixbot]
+# Active provider: "groq" | "gemini" | "openrouter" | "ollama" | "mock"
+provider = "groq"
+
+# Repository privacy classification: "public" | "private"
+# When set to "private", FixBot HARD-BLOCKS providers whose free tiers may train on data
+# (e.g., Gemini free tier outside EEA/UK/CH, unverified OpenRouter :free endpoints).
+repo_visibility = "public"
+
+# Sandbox mode: "docker" (recommended: no network, CPU/mem/pids limits) | "local" (dev fallback, less isolated)
+sandbox = "docker"
+
+# Budgets per task
+max_steps = 8
+max_total_tokens = 24000
+max_cost_usd = 0.0
+max_wall_seconds = 300
+max_diff_lines = 120
+
+# Token-saving AST localization
+localize_top_k = 6
+localize_max_tokens = 2500
+
+# SQLite cache & run state
+cache_enabled = true
+cache_path = ".fixbot_cache.sqlite"
+runs_dir = ".fixbot_runs"
+
+[sandbox.docker]
+image = "fixbot-sandbox:latest"
+cpus = "1.0"
+memory = "512m"
+pids_limit = 128
+timeout_seconds = 60
+
+[providers.groq]
+model = "llama-3.3-70b-versatile"
+base_url = "https://api.groq.com/openai/v1"
+api_key_env = "GROQ_API_KEY"
+trains_on_data = false
+input_cost_per_1m_usd = 0.0
+output_cost_per_1m_usd = 0.0
+max_retries = 4
+
+[providers.gemini]
+model = "gemini-2.5-flash"
+base_url = "https://generativelanguage.googleapis.com/v1beta"
+api_key_env = "GEMINI_API_KEY"
+# Google AI Studio free tier may use prompts/outputs to improve models outside EEA/UK/CH.
+# Change to false ONLY if you are on a paid/enterprise billing tier with no-training terms.
+trains_on_data = true
+input_cost_per_1m_usd = 0.0
+output_cost_per_1m_usd = 0.0
+max_retries = 4
+
+[providers.openrouter]
+model = "qwen/qwen3-coder:free"
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+# Free OpenRouter endpoints route to upstream providers whose policies vary; some may log/train.
+trains_on_data = true
+input_cost_per_1m_usd = 0.0
+output_cost_per_1m_usd = 0.0
+max_retries = 3
+
+[providers.ollama]
+model = "gemma4:latest"
+base_url = "http://127.0.0.1:11434/v1"
+api_key_env = ""
+trains_on_data = false
+input_cost_per_1m_usd = 0.0
+output_cost_per_1m_usd = 0.0
+max_retries = 2

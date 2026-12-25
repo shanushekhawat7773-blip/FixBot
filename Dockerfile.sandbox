@@ -1,0 +1,11 @@
+FROM python:3.13-slim
+
+# Non-root unprivileged user inside the sandbox
+RUN useradd --create-home --shell /bin/bash fixbot \
+    && pip install --no-cache-dir pytest
+
+WORKDIR /workspace
+USER fixbot
+
+# Default safe command; overridden by FixBot per test invocation
+CMD ["python", "-m", "pytest", "-q"]
