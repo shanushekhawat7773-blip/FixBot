@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import difflib
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
@@ -185,7 +186,7 @@ class ToolBox:
                 output=f"Malformed JSON arguments for tool '{name}': {arguments['_raw_json_error']}. Keep edits shorter.",
                 error_kind="bad_args",
             )
-        handlers = {
+        handlers: dict[str, Callable[..., ToolOutcome]] = {
             "list_files": self.list_files,
             "read_file": self.read_file,
             "search_code": self.search_code,

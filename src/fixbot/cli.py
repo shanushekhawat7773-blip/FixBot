@@ -106,8 +106,10 @@ def _print_result(res_dict: dict[str, object], as_json: bool) -> None:
         f"time={usage['elapsed_seconds']}s"
     )
     print(f"Explanation: {res_dict['explanation']}")
-    for warning in res_dict.get("warnings") or []:  # type: ignore[union-attr]
-        print(f"WARNING:     {warning}")
+    warnings_obj = res_dict.get("warnings")
+    if isinstance(warnings_obj, list):
+        for warning in warnings_obj:
+            print(f"WARNING:     {warning}")
     if res_dict.get("diff"):
         header = (
             "--- Proposed Diff (human approval required; NOT applied or pushed) ---"

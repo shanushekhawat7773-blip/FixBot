@@ -50,7 +50,7 @@ def _copy_ignore(_directory: str, names: list[str]) -> set[str]:
     return {name for name in names if name in _COPY_IGNORE_NAMES or name.endswith(".egg-info")}
 
 
-def _force_remove_readonly(func, path: str, _exc: BaseException) -> None:  # type: ignore[no-untyped-def]
+def _force_remove_readonly(func, path: str, _exc: object) -> None:  # type: ignore[no-untyped-def]
     """Windows-safe rmtree handler for read-only repository files."""
     try:
         os.chmod(path, stat.S_IWRITE)
@@ -79,7 +79,7 @@ def copy_repository(source_repo: Path, dest_dir: Path) -> Path:
     if not src.is_dir():
         raise SandboxError(f"Repository path does not exist or is not a directory: {src}")
     if dest_dir.exists():
-        shutil.rmtree(dest_dir, onexc=_force_remove_readonly)
+        shutil.rmtree(dest_dir, onerror=_force_remove_readonly)
     shutil.copytree(src, dest_dir, ignore=_copy_ignore, symlinks=False)
     return dest_dir.resolve()
 
