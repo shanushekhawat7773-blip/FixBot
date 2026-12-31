@@ -35,7 +35,10 @@ TOOL_SCHEMAS: Final[list[dict[str, Any]]] = [
         "parameters": {
             "type": "object",
             "properties": {
-                "directory": {"type": "string", "description": "Relative directory path (default '.')"}
+                "directory": {
+                    "type": "string",
+                    "description": "Relative directory path (default '.')",
+                }
             },
         },
     },
@@ -59,7 +62,10 @@ TOOL_SCHEMAS: Final[list[dict[str, Any]]] = [
             "type": "object",
             "properties": {
                 "pattern": {"type": "string", "description": "Regex or text pattern to search for"},
-                "max_results": {"type": "integer", "description": "Maximum matching lines (default 25)"},
+                "max_results": {
+                    "type": "integer",
+                    "description": "Maximum matching lines (default 25)",
+                },
             },
             "required": ["pattern"],
         },
@@ -74,7 +80,10 @@ TOOL_SCHEMAS: Final[list[dict[str, Any]]] = [
             "type": "object",
             "properties": {
                 "path": {"type": "string", "description": "Relative source file path"},
-                "old_text": {"type": "string", "description": "Exact existing snippet (must match once)"},
+                "old_text": {
+                    "type": "string",
+                    "description": "Exact existing snippet (must match once)",
+                },
                 "new_text": {"type": "string", "description": "Replacement snippet"},
             },
             "required": ["path", "old_text", "new_text"],
@@ -191,12 +200,16 @@ class ToolBox:
         except PermissionError as exc:
             return ToolOutcome(ok=False, output=str(exc), error_kind="path_escape")
         except TypeError as exc:
-            return ToolOutcome(ok=False, output=f"Invalid arguments for {name}: {exc}", error_kind="bad_args")
+            return ToolOutcome(
+                ok=False, output=f"Invalid arguments for {name}: {exc}", error_kind="bad_args"
+            )
 
     def list_files(self, directory: str = ".") -> ToolOutcome:
         target = self._safe_resolve(directory)
         if not target.is_dir():
-            return ToolOutcome(ok=False, output=f"Directory not found: {directory}", error_kind="not_found")
+            return ToolOutcome(
+                ok=False, output=f"Directory not found: {directory}", error_kind="not_found"
+            )
         items: list[str] = []
         for path in sorted(target.rglob("*")):
             if not path.is_file() or path.is_symlink():
@@ -225,7 +238,9 @@ class ToolBox:
 
     def search_code(self, pattern: str, max_results: int = 25) -> ToolOutcome:
         if not pattern:
-            return ToolOutcome(ok=False, output="Search pattern cannot be empty.", error_kind="bad_args")
+            return ToolOutcome(
+                ok=False, output="Search pattern cannot be empty.", error_kind="bad_args"
+            )
         try:
             regex = re.compile(pattern)
         except re.error:
@@ -239,7 +254,16 @@ class ToolBox:
             rel = path.relative_to(self.work_dir)
             if any(part in _IGNORED_DIRS or part.endswith(".egg-info") for part in rel.parts):
                 continue
-            if path.suffix.lower() not in {".py", ".toml", ".ini", ".cfg", ".txt", ".md", ".yaml", ".yml"}:
+            if path.suffix.lower() not in {
+                ".py",
+                ".toml",
+                ".ini",
+                ".cfg",
+                ".txt",
+                ".md",
+                ".yaml",
+                ".yml",
+            }:
                 continue
             rel_str = str(rel).replace("\\", "/")
             try:
@@ -267,9 +291,13 @@ class ToolBox:
                 error_kind="test_tamper",
             )
         if not target.is_file():
-            return ToolOutcome(ok=False, output=f"File not found: {rel_str}", error_kind="not_found")
+            return ToolOutcome(
+                ok=False, output=f"File not found: {rel_str}", error_kind="not_found"
+            )
         if not old_text:
-            return ToolOutcome(ok=False, output="old_text must be non-empty.", error_kind="bad_args")
+            return ToolOutcome(
+                ok=False, output="old_text must be non-empty.", error_kind="bad_args"
+            )
 
         raw_bytes = target.read_bytes()
         try:
@@ -321,7 +349,11 @@ class ToolBox:
         chosen = "full" if scope == "full" else "target"
         cmd = self.full_test_cmd if chosen == "full" else self.test_cmd
         res = self.sandbox.run(self.work_dir, cmd, timeout_seconds=timeout_seconds)
-        status = "PASSED" if res.passed else ("TIMED_OUT" if res.timed_out else f"FAILED (exit {res.exit_code})")
+        status = (
+            "PASSED"
+            if res.passed
+            else ("TIMED_OUT" if res.timed_out else f"FAILED (exit {res.exit_code})")
+        )
         body = f"[{chosen} suite] {status} in {res.duration_seconds}s\n{res.combined_output}"
         return ToolOutcome(
             ok=res.passed,

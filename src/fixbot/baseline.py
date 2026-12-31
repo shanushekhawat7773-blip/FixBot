@@ -23,7 +23,7 @@ from fixbot.logger import EventLogger
 from fixbot.privacy import fence_untrusted_data, redact_secrets
 from fixbot.providers import create_provider
 from fixbot.providers.base import LLMProvider, ProviderError, RateLimitError
-from fixbot.sandbox import compute_unified_diff, copy_repository, create_sandbox, SandboxRunner
+from fixbot.sandbox import SandboxRunner, compute_unified_diff, copy_repository, create_sandbox
 from fixbot.tokens import estimate_cost_usd, truncate_to_tokens
 from fixbot.types import BudgetUsage, FailureReason, RunResult
 
@@ -74,7 +74,9 @@ def run_baseline(
 
     copy_repository(Path(repo_path), baseline_dir)
     copy_repository(Path(repo_path), work_dir)
-    extra_protected = extract_test_paths_from_command(test_cmd) | extract_test_paths_from_command(full_cmd)
+    extra_protected = extract_test_paths_from_command(test_cmd) | extract_test_paths_from_command(
+        full_cmd
+    )
     protected = snapshot_protected_files(work_dir, extra_protected=extra_protected)
 
     initial = sb.run(work_dir, test_cmd)
@@ -119,7 +121,11 @@ def run_baseline(
         )
     except (RateLimitError, ProviderError) as exc:
         usage.elapsed_seconds = round(time.monotonic() - usage.start_time, 3)
-        reason = FailureReason.RATE_LIMITED if isinstance(exc, RateLimitError) else FailureReason.PROVIDER_ERROR
+        reason = (
+            FailureReason.RATE_LIMITED
+            if isinstance(exc, RateLimitError)
+            else FailureReason.PROVIDER_ERROR
+        )
         return RunResult(
             run_id=rid,
             success=False,
@@ -222,7 +228,9 @@ def run_baseline(
 
     target_file.write_text(original.replace(old_text, str(patch["new_text"]), 1), encoding="utf-8")
     diff_text, modified_files, changed_lines = compute_unified_diff(baseline_dir, work_dir)
-    integrity = verify_test_integrity(work_dir, protected, diff_text=diff_text, extra_protected=extra_protected)
+    integrity = verify_test_integrity(
+        work_dir, protected, diff_text=diff_text, extra_protected=extra_protected
+    )
     if not integrity.ok:
         usage.elapsed_seconds = round(time.monotonic() - usage.start_time, 3)
         return RunResult(
@@ -246,7 +254,9 @@ def run_baseline(
         run_id=rid,
         success=passed_full,
         reason=FailureReason.FIXED if passed_full else FailureReason.TESTS_STILL_FAILING,
-        explanation=str(patch.get("explanation", "")) if passed_full else "Baseline single-shot patch failed tests.",
+        explanation=str(patch.get("explanation", ""))
+        if passed_full
+        else "Baseline single-shot patch failed tests.",
         diff=diff_text,
         modified_files=modified_files,
         diff_lines_changed=changed_lines,

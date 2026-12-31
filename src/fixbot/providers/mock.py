@@ -22,7 +22,10 @@ class MockProvider(LLMProvider):
         responses: list[ModelResponse] | None = None,
         responder: ResponderFn | None = None,
     ) -> None:
-        super().__init__(config or ProviderConfig(name="mock", model="mock-deterministic-v1", trains_on_data=False))
+        super().__init__(
+            config
+            or ProviderConfig(name="mock", model="mock-deterministic-v1", trains_on_data=False)
+        )
         self._responses = list(responses or [])
         self._responder = responder
         self.call_count = 0

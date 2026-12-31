@@ -65,7 +65,9 @@ def _cmd_check(args: argparse.Namespace) -> int:
         pcfg = cfg.validate_privacy(args.provider)
         print(f"  Privacy gate:     OK ({pcfg.name}, trains_on_data={pcfg.trains_on_data})")
         if pcfg.trains_on_data and cfg.repo_visibility == "public":
-            print("  Privacy note:     Provider may train on inputs (allowed only for PUBLIC repos).")
+            print(
+                "  Privacy note:     Provider may train on inputs (allowed only for PUBLIC repos)."
+            )
     except PrivacyPolicyError as exc:
         print(f"  Privacy gate:     BLOCKED - {exc}", file=sys.stderr)
         return 2
@@ -79,7 +81,9 @@ def _cmd_check(args: argparse.Namespace) -> int:
         print("  Env key:          not required")
 
     if cfg.sandbox == "docker" and not docker_is_available():
-        print("  Sandbox note:     Install Docker, or pass `--sandbox local` (less isolated fallback).")
+        print(
+            "  Sandbox note:     Install Docker, or pass `--sandbox local` (less isolated fallback)."
+        )
     return 0
 
 
@@ -93,7 +97,9 @@ def _print_result(res_dict: dict[str, object], as_json: bool) -> None:
     assert isinstance(usage, dict)
     print(f"\n=== FixBot Result: {status} ===")
     print(f"Run ID:      {res_dict['run_id']}")
-    print(f"Provider:    {res_dict['provider']} / {res_dict['model']} | sandbox={res_dict['sandbox_kind']}")
+    print(
+        f"Provider:    {res_dict['provider']} / {res_dict['model']} | sandbox={res_dict['sandbox_kind']}"
+    )
     print(
         f"Usage:       steps={usage['steps']} | tokens={usage['total_tokens']} "
         f"(cache_hits={usage['cache_hits']}) | cost=${usage['cost_usd']:.6f} | "
@@ -113,7 +119,7 @@ def _print_result(res_dict: dict[str, object], as_json: bool) -> None:
     if res_dict.get("diff_path"):
         print(f"Saved patch: {res_dict['diff_path']}")
         if success:
-            print(f"Review & apply manually: git apply \"{res_dict['diff_path']}\"")
+            print(f'Review & apply manually: git apply "{res_dict["diff_path"]}"')
     print(f"Audit log:   {res_dict['log_path']}")
 
 
@@ -145,7 +151,9 @@ def _cmd_resume(args: argparse.Namespace) -> int:
 
 def _cmd_eval(args: argparse.Namespace) -> int:
     cfg = load_config(args.config)
-    manifest = Path(args.manifest) if args.manifest else Path("benchmarks") / f"{args.split}_bugs.jsonl"
+    manifest = (
+        Path(args.manifest) if args.manifest else Path("benchmarks") / f"{args.split}_bugs.jsonl"
+    )
     if not manifest.exists():
         print(f"Benchmark manifest not found: {manifest}", file=sys.stderr)
         return 1
@@ -174,7 +182,9 @@ def _cmd_eval(args: argparse.Namespace) -> int:
     if args.save_report:
         out_path = Path(args.save_report)
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(json.dumps([s.to_dict() for s in summaries], indent=2), encoding="utf-8")
+        out_path.write_text(
+            json.dumps([s.to_dict() for s in summaries], indent=2), encoding="utf-8"
+        )
         if not args.json:
             print(f"Saved evaluation report: {out_path}")
 
@@ -197,16 +207,24 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("--force", action="store_true")
     p_init.set_defaults(func=_cmd_init)
 
-    p_check = sub.add_parser("check", help="Validate config, privacy gate, env keys, Docker, and Ollama")
+    p_check = sub.add_parser(
+        "check", help="Validate config, privacy gate, env keys, Docker, and Ollama"
+    )
     p_check.add_argument("--provider", default=None)
     p_check.set_defaults(func=_cmd_check)
 
     p_run = sub.add_parser("run", help="Fix a failing test on a copy of a Python repository")
     p_run.add_argument("--repo", required=True, help="Path to repository")
-    p_run.add_argument("--test-cmd", required=True, help="Failing test command (e.g. pytest tests/test_x.py)")
-    p_run.add_argument("--full-test-cmd", default=None, help="Full suite command (default: same as --test-cmd)")
+    p_run.add_argument(
+        "--test-cmd", required=True, help="Failing test command (e.g. pytest tests/test_x.py)"
+    )
+    p_run.add_argument(
+        "--full-test-cmd", default=None, help="Full suite command (default: same as --test-cmd)"
+    )
     p_run.add_argument("--provider", default=None, help="Override configured provider")
-    p_run.add_argument("--sandbox", choices=["docker", "local"], default=None, help="Override sandbox mode")
+    p_run.add_argument(
+        "--sandbox", choices=["docker", "local"], default=None, help="Override sandbox mode"
+    )
     p_run.add_argument("--json", action="store_true", help="Emit JSON output")
     p_run.set_defaults(func=_cmd_run)
 
@@ -223,7 +241,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--mode", choices=["baseline", "agent", "compare"], default="compare")
     p_eval.add_argument("--provider", default=None, help="Override configured provider")
     p_eval.add_argument("--sandbox", choices=["docker", "local"], default=None)
-    p_eval.add_argument("--no-cache", action="store_true", help="Bypass SQLite cache for fresh measurements")
+    p_eval.add_argument(
+        "--no-cache", action="store_true", help="Bypass SQLite cache for fresh measurements"
+    )
     p_eval.add_argument("--save-report", default=None, help="Save JSON report to path")
     p_eval.add_argument("--json", action="store_true")
     p_eval.set_defaults(func=_cmd_eval)

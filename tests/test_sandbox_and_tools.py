@@ -15,7 +15,9 @@ from fixbot.tools import ToolBox
 
 
 def test_docker_sandbox_args_lock_down_container(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr("shutil.which", lambda name: "/usr/bin/docker" if name == "docker" else None)
+    monkeypatch.setattr(
+        "shutil.which", lambda name: "/usr/bin/docker" if name == "docker" else None
+    )
     sb = DockerSandbox(DockerConfig(image="fixbot-sandbox:latest", cpus="1.0", memory="512m"))
     args = sb.build_docker_args(tmp_path, "pytest tests/test_a.py")
     assert "--network" in args and args[args.index("--network") + 1] == "none"

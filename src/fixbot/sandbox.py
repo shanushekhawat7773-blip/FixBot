@@ -47,11 +47,7 @@ class SandboxError(RuntimeError):
 
 
 def _copy_ignore(_directory: str, names: list[str]) -> set[str]:
-    return {
-        name
-        for name in names
-        if name in _COPY_IGNORE_NAMES or name.endswith(".egg-info")
-    }
+    return {name for name in names if name in _COPY_IGNORE_NAMES or name.endswith(".egg-info")}
 
 
 def _force_remove_readonly(func, path: str, _exc: BaseException) -> None:  # type: ignore[no-untyped-def]
@@ -165,7 +161,9 @@ class SandboxRunner(ABC):
     kind: str
 
     @abstractmethod
-    def run(self, work_dir: Path, command: str, *, timeout_seconds: int | None = None) -> CommandResult:
+    def run(
+        self, work_dir: Path, command: str, *, timeout_seconds: int | None = None
+    ) -> CommandResult:
         """Execute command inside the sandbox against work_dir."""
 
 
@@ -259,7 +257,9 @@ class DockerSandbox(SandboxRunner):
             *argv,
         ]
 
-    def run(self, work_dir: Path, command: str, *, timeout_seconds: int | None = None) -> CommandResult:
+    def run(
+        self, work_dir: Path, command: str, *, timeout_seconds: int | None = None
+    ) -> CommandResult:
         timeout = max(1, int(timeout_seconds or self.config.timeout_seconds))
         container_name = f"fixbot-{uuid.uuid4().hex[:12]}"
         docker_cmd = self.build_docker_args(work_dir, command, container_name=container_name)
@@ -285,12 +285,21 @@ class DockerSandbox(SandboxRunner):
             )
         except subprocess.TimeoutExpired as exc:
             _cleanup_docker_container(container_name)
-            stdout = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-            stderr = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+            stdout = (
+                exc.stdout.decode("utf-8", errors="replace")
+                if isinstance(exc.stdout, bytes)
+                else (exc.stdout or "")
+            )
+            stderr = (
+                exc.stderr.decode("utf-8", errors="replace")
+                if isinstance(exc.stderr, bytes)
+                else (exc.stderr or "")
+            )
             return CommandResult(
                 exit_code=-1,
                 stdout=_cap_output(stdout),
-                stderr=_cap_output(stderr) + f"\n[FixBot] Docker sandbox timed out after {timeout}s (container killed).",
+                stderr=_cap_output(stderr)
+                + f"\n[FixBot] Docker sandbox timed out after {timeout}s (container killed).",
                 timed_out=True,
                 duration_seconds=round(time.monotonic() - start, 3),
                 sandbox_kind=self.kind,
@@ -307,7 +316,9 @@ class LocalSubprocessSandbox(SandboxRunner):
     def __init__(self, timeout_seconds: int = 60) -> None:
         self.timeout_seconds = timeout_seconds
 
-    def run(self, work_dir: Path, command: str, *, timeout_seconds: int | None = None) -> CommandResult:
+    def run(
+        self, work_dir: Path, command: str, *, timeout_seconds: int | None = None
+    ) -> CommandResult:
         timeout = max(1, int(timeout_seconds or self.timeout_seconds))
         argv = split_command(command)
         if argv[0] in {"pytest", "pytest.exe"}:
@@ -346,12 +357,21 @@ class LocalSubprocessSandbox(SandboxRunner):
                 sandbox_kind=self.kind,
             )
         except subprocess.TimeoutExpired as exc:
-            stdout = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-            stderr = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+            stdout = (
+                exc.stdout.decode("utf-8", errors="replace")
+                if isinstance(exc.stdout, bytes)
+                else (exc.stdout or "")
+            )
+            stderr = (
+                exc.stderr.decode("utf-8", errors="replace")
+                if isinstance(exc.stderr, bytes)
+                else (exc.stderr or "")
+            )
             return CommandResult(
                 exit_code=-1,
                 stdout=_cap_output(stdout),
-                stderr=_cap_output(stderr) + f"\n[FixBot] Local command timed out after {timeout}s.",
+                stderr=_cap_output(stderr)
+                + f"\n[FixBot] Local command timed out after {timeout}s.",
                 timed_out=True,
                 duration_seconds=round(time.monotonic() - start, 3),
                 sandbox_kind=self.kind,

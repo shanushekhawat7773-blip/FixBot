@@ -39,10 +39,9 @@ def estimate_cost_usd(
     output_cost_per_1m_usd: float,
 ) -> float:
     """Calculate USD cost for a single call (0.0 for free tiers and local Ollama)."""
-    return (
-        (input_tokens / 1_000_000.0) * input_cost_per_1m_usd
-        + (output_tokens / 1_000_000.0) * output_cost_per_1m_usd
-    )
+    return (input_tokens / 1_000_000.0) * input_cost_per_1m_usd + (
+        output_tokens / 1_000_000.0
+    ) * output_cost_per_1m_usd
 
 
 def truncate_to_tokens(text: str, max_tokens: int, *, notice: str = "\n... [truncated] ...") -> str:

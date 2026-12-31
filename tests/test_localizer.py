@@ -28,8 +28,7 @@ def test_localizer_ranks_traceback_function_first(tmp_path: Path) -> None:
     )
 
     traceback = (
-        'File "src/billing.py", line 5, in calculate_tax\n'
-        "AssertionError: assert 50.0 == 18\n"
+        'File "src/billing.py", line 5, in calculate_tax\nAssertionError: assert 50.0 == 18\n'
     )
     snippets = localize_relevant_code(tmp_path, traceback, top_k=3, max_tokens=1000)
     assert snippets

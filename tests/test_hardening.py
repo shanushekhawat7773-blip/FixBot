@@ -83,7 +83,9 @@ def test_localizer_one_hop_import_expansion_and_module_level_hit(tmp_path: Path)
         encoding="utf-8",
     )
     (src / "noise.py").write_text("def unrelated():\n    return 0\n", encoding="utf-8")
-    (src / "constants.py").write_text("TIMEOUT = 0\nRETRY = 1\n\ndef ping():\n    return TIMEOUT\n", encoding="utf-8")
+    (src / "constants.py").write_text(
+        "TIMEOUT = 0\nRETRY = 1\n\ndef ping():\n    return TIMEOUT\n", encoding="utf-8"
+    )
 
     # 1-hop: traceback hits checkout.py, which imports tax.py
     tb = 'File "/workspace/src/checkout.py", line 4, in total\nAssertionError: assert 1100 == 118\n'
@@ -111,13 +113,19 @@ def test_toolbox_crlf_preservation_and_closest_line_hint(tmp_path: Path) -> None
     )
 
     # Miss returns closest line hint
-    miss = box.execute("edit_file", {"path": "src/win.py", "old_text": "return 'hello ' + name", "new_text": "x"})
+    miss = box.execute(
+        "edit_file", {"path": "src/win.py", "old_text": "return 'hello ' + name", "new_text": "x"}
+    )
     assert not miss.ok and "line 2" in miss.output
 
     # LF old_text matches CRLF file and preserves CRLF endings!
     ok = box.execute(
         "edit_file",
-        {"path": "src/win.py", "old_text": "def greet(name):\n    return 'hi ' + name", "new_text": "def greet(name):\n    return f'Hello, {name}'"},
+        {
+            "path": "src/win.py",
+            "old_text": "def greet(name):\n    return 'hi ' + name",
+            "new_text": "def greet(name):\n    return f'Hello, {name}'",
+        },
     )
     assert ok.ok
     raw = target.read_bytes()
@@ -131,7 +139,9 @@ def test_toolbox_crlf_preservation_and_closest_line_hint(tmp_path: Path) -> None
 
 def test_provider_hardening_think_tags_headers_400_fallback_and_gemini_merge(monkeypatch) -> None:
     assert strip_thinking_tags("<think>secret thought</think>\nFinal answer") == "Final answer"
-    parsed = parse_json_action('<think>let me check</think>\n{"tool": "list_files", "arguments": {}}')
+    parsed = parse_json_action(
+        '<think>let me check</think>\n{"tool": "list_files", "arguments": {}}'
+    )
     assert parsed is not None and parsed[1][0].name == "list_files"
 
     assert parse_retry_after_seconds(httpx.Headers({"x-ratelimit-reset-tokens": "1.5s"})) == 1.5
@@ -149,7 +159,12 @@ def test_provider_hardening_think_tags_headers_400_fallback_and_gemini_merge(mon
             200,
             json={
                 "model": "free-no-tools",
-                "choices": [{"finish_reason": "stop", "message": {"content": '{"tool":"list_files","arguments":{}}'}}],
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {"content": '{"tool":"list_files","arguments":{}}'},
+                    }
+                ],
                 "usage": {"prompt_tokens": 50, "completion_tokens": 10},
             },
         )
@@ -239,15 +254,28 @@ def test_agent_regression_repair_turn_and_stuck_loop_guard(tmp_path: Path) -> No
             ModelResponse(
                 content="",
                 tool_calls=[
-                    ToolCall("edit_file", {"path": "src/ops.py", "old_text": "return a - b", "new_text": "return a + b"}),
-                    ToolCall("edit_file", {"path": "src/ops.py", "old_text": "return a * b", "new_text": "return 0"}),
+                    ToolCall(
+                        "edit_file",
+                        {
+                            "path": "src/ops.py",
+                            "old_text": "return a - b",
+                            "new_text": "return a + b",
+                        },
+                    ),
+                    ToolCall(
+                        "edit_file",
+                        {"path": "src/ops.py", "old_text": "return a * b", "new_text": "return 0"},
+                    ),
                 ],
             ),
             ModelResponse(content="Done first try."),
             ModelResponse(
                 content="",
                 tool_calls=[
-                    ToolCall("edit_file", {"path": "src/ops.py", "old_text": "return 0", "new_text": "return a * b"}),
+                    ToolCall(
+                        "edit_file",
+                        {"path": "src/ops.py", "old_text": "return 0", "new_text": "return a * b"},
+                    ),
                 ],
             ),
             ModelResponse(content="Fixed regression in mul()."),
@@ -277,4 +305,7 @@ def test_agent_regression_repair_turn_and_stuck_loop_guard(tmp_path: Path) -> No
         full_test_cmd="pytest",
     )
     assert res_stuck.success is False
-    assert any("stuck_loop_detected" in line for line in Path(res_stuck.log_path).read_text(encoding="utf-8").splitlines())
+    assert any(
+        "stuck_loop_detected" in line
+        for line in Path(res_stuck.log_path).read_text(encoding="utf-8").splitlines()
+    )

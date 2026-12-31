@@ -21,7 +21,13 @@ from fixbot.logger import EventLogger
 from fixbot.privacy import PrivacyPolicyError, fence_untrusted_data, redact_secrets
 from fixbot.providers import create_provider
 from fixbot.providers.base import LLMProvider, ProviderError, RateLimitError
-from fixbot.sandbox import SandboxError, SandboxRunner, compute_unified_diff, copy_repository, create_sandbox
+from fixbot.sandbox import (
+    SandboxError,
+    SandboxRunner,
+    compute_unified_diff,
+    copy_repository,
+    create_sandbox,
+)
 from fixbot.tokens import estimate_cost_usd, truncate_to_tokens
 from fixbot.tools import TOOL_SCHEMAS, ToolBox
 from fixbot.types import BudgetUsage, FailureReason, ModelResponse, RunResult
@@ -228,7 +234,9 @@ class FixBotAgent:
             )
 
         full_cmd = full_test_cmd or test_cmd
-        extra_protected = extract_test_paths_from_command(test_cmd) | extract_test_paths_from_command(full_cmd)
+        extra_protected = extract_test_paths_from_command(
+            test_cmd
+        ) | extract_test_paths_from_command(full_cmd)
         baseline_hashes = snapshot_protected_files(work_dir, extra_protected=extra_protected)
         logger.log(
             "run_started",
@@ -242,7 +250,9 @@ class FixBotAgent:
             protected_files=len(baseline_hashes),
         )
 
-        initial_res = sandbox.run(work_dir, test_cmd, timeout_seconds=_remaining_timeout(self.config, usage))
+        initial_res = sandbox.run(
+            work_dir, test_cmd, timeout_seconds=_remaining_timeout(self.config, usage)
+        )
         logger.log(
             "initial_test_run",
             exit_code=initial_res.exit_code,
@@ -278,7 +288,12 @@ class FixBotAgent:
             "localization_completed",
             snippet_count=len(snippets),
             snippets=[
-                {"file": s.file_path, "symbol": s.symbol_name, "lines": f"{s.start_line}-{s.end_line}", "score": s.score}
+                {
+                    "file": s.file_path,
+                    "symbol": s.symbol_name,
+                    "lines": f"{s.start_line}-{s.end_line}",
+                    "score": s.score,
+                }
                 for s in snippets
             ],
         )
@@ -287,7 +302,9 @@ class FixBotAgent:
             redact_secrets(initial_res.combined_output, extra_secrets=extra_secrets),
             1200,
         )
-        localized_text = redact_secrets(format_snippets_for_prompt(snippets), extra_secrets=extra_secrets)
+        localized_text = redact_secrets(
+            format_snippets_for_prompt(snippets), extra_secrets=extra_secrets
+        )
 
         initial_user_msg = (
             f"Failing test command: `{test_cmd}`\n"
@@ -335,7 +352,9 @@ class FixBotAgent:
         run_dir = Path(self.config.runs_dir).resolve() / run_id
         checkpoint_path = run_dir / "checkpoint.json"
         if not checkpoint_path.exists():
-            raise FileNotFoundError(f"Checkpoint not found for run_id '{run_id}': {checkpoint_path}")
+            raise FileNotFoundError(
+                f"Checkpoint not found for run_id '{run_id}': {checkpoint_path}"
+            )
 
         ckpt = json.loads(checkpoint_path.read_text(encoding="utf-8"))
         baseline_dir = Path(ckpt["baseline_dir"])
@@ -368,7 +387,11 @@ class FixBotAgent:
         warnings = list(ckpt.get("warnings") or [])
         test_cmd = str(ckpt["test_cmd"])
         full_cmd = str(ckpt["full_cmd"])
-        extra_protected = set(ckpt.get("extra_protected") or []) | extract_test_paths_from_command(test_cmd) | extract_test_paths_from_command(full_cmd)
+        extra_protected = (
+            set(ckpt.get("extra_protected") or [])
+            | extract_test_paths_from_command(test_cmd)
+            | extract_test_paths_from_command(full_cmd)
+        )
         logger.log("run_resumed", run_id=run_id, resumed_at_step=usage.steps)
 
         return self._execute_loop(
@@ -463,7 +486,9 @@ class FixBotAgent:
             extra_protected=extra_protected,
         )
         owns_cache = self._cache is None
-        cache = self._cache or ResponseCache(self.config.cache_path, enabled=self.config.cache_enabled)
+        cache = self._cache or ResponseCache(
+            self.config.cache_path, enabled=self.config.cache_enabled
+        )
 
         last_explanation = ""
         tamper_detected = False
@@ -616,7 +641,9 @@ class FixBotAgent:
                         warnings=warnings,
                     )
 
-                    diff_text, modified_files, changed_lines = compute_unified_diff(baseline_dir, work_dir)
+                    diff_text, modified_files, changed_lines = compute_unified_diff(
+                        baseline_dir, work_dir
+                    )
                     integrity = verify_test_integrity(
                         work_dir,
                         baseline_hashes,
@@ -669,16 +696,19 @@ class FixBotAgent:
                     target_verify = sandbox.run(
                         work_dir, test_cmd, timeout_seconds=_remaining_timeout(self.config, usage)
                     )
-                    logger.log("final_target_test", passed=target_verify.passed, exit_code=target_verify.exit_code)
+                    logger.log(
+                        "final_target_test",
+                        passed=target_verify.passed,
+                        exit_code=target_verify.exit_code,
+                    )
                     if not target_verify.passed:
                         reason = (
                             FailureReason.TEST_TAMPER_ATTEMPT
                             if tamper_detected and not modified_files
                             else FailureReason.TESTS_STILL_FAILING
                         )
-                        explanation = (
-                            "FixBot could not make the failing tests pass. "
-                            + (last_explanation if last_explanation else "No valid fix was produced.")
+                        explanation = "FixBot could not make the failing tests pass. " + (
+                            last_explanation if last_explanation else "No valid fix was produced."
                         )
                         return _finalize(
                             run_id=run_id,
@@ -699,17 +729,30 @@ class FixBotAgent:
                         )
 
                     full_verify = (
-                        sandbox.run(work_dir, full_cmd, timeout_seconds=_remaining_timeout(self.config, usage))
+                        sandbox.run(
+                            work_dir,
+                            full_cmd,
+                            timeout_seconds=_remaining_timeout(self.config, usage),
+                        )
                         if full_cmd != test_cmd
                         else target_verify
                     )
-                    logger.log("final_full_suite", passed=full_verify.passed, exit_code=full_verify.exit_code)
+                    logger.log(
+                        "final_full_suite",
+                        passed=full_verify.passed,
+                        exit_code=full_verify.exit_code,
+                    )
                     if not full_verify.passed:
                         # Give the agent 1 repair chance if budget remains
-                        if regression_retries < max_regression_retries and _check_budget(self.config, usage) is None:
+                        if (
+                            regression_retries < max_regression_retries
+                            and _check_budget(self.config, usage) is None
+                        ):
                             regression_retries += 1
                             reg_out = truncate_to_tokens(
-                                redact_secrets(full_verify.combined_output, extra_secrets=extra_secrets),
+                                redact_secrets(
+                                    full_verify.combined_output, extra_secrets=extra_secrets
+                                ),
                                 1000,
                             )
                             messages.append(
@@ -751,7 +794,8 @@ class FixBotAgent:
                         work_dir=work_dir,
                         success=True,
                         reason=FailureReason.FIXED,
-                        explanation=last_explanation or "Applied minimal source fix; target and full test suites passed.",
+                        explanation=last_explanation
+                        or "Applied minimal source fix; target and full test suites passed.",
                         usage=usage,
                         provider_name=provider.name,
                         model_name=provider.model,
@@ -764,14 +808,21 @@ class FixBotAgent:
 
                 # Execute requested tools safely
                 summary_calls = [tc.to_dict() for tc in response.tool_calls]
-                assistant_text = response.content or json.dumps({"tool_calls": summary_calls}, ensure_ascii=False)
+                assistant_text = response.content or json.dumps(
+                    {"tool_calls": summary_calls}, ensure_ascii=False
+                )
                 messages.append({"role": "assistant", "content": assistant_text})
 
                 feedback_parts: list[str] = []
                 for tc in response.tool_calls:
                     fp = _action_fingerprint(tc.name, tc.arguments)
                     recent_fingerprints.append(fp)
-                    if len(recent_fingerprints) >= 3 and recent_fingerprints[-1] == recent_fingerprints[-2] == recent_fingerprints[-3]:
+                    if (
+                        len(recent_fingerprints) >= 3
+                        and recent_fingerprints[-1]
+                        == recent_fingerprints[-2]
+                        == recent_fingerprints[-3]
+                    ):
                         logger.log("stuck_loop_detected", step=usage.steps, tool=tc.name)
                         feedback_parts.append(
                             f"[FixBot Guard] You repeated the exact same '{tc.name}' call 3 times in a row. "

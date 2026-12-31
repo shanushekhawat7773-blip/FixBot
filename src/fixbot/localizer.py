@@ -175,7 +175,9 @@ def _extract_symbol_snippets(
             extracted.append((node.name, "function", start, end, code))
         elif isinstance(node, ast.ClassDef):
             covered.update(range(node.lineno, (node.end_lineno or node.lineno) + 1))
-            methods = [n for n in node.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+            methods = [
+                n for n in node.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+            ]
             if methods:
                 for method in methods:
                     start = method.lineno
@@ -249,7 +251,9 @@ def localize_relevant_code(
             if candidate.is_file() and candidate.stat().st_size <= _MAX_SOURCE_FILE_BYTES:
                 try:
                     imported_neighbors.update(
-                        _extract_imported_modules(candidate.read_text(encoding="utf-8", errors="replace"))
+                        _extract_imported_modules(
+                            candidate.read_text(encoding="utf-8", errors="replace")
+                        )
                     )
                 except OSError:
                     pass

@@ -108,7 +108,9 @@ class GeminiProvider(LLMProvider):
                 fn_name = str(fc.get("name", ""))
                 fn_args = fc.get("args") or {}
                 if fn_name and isinstance(fn_args, dict):
-                    tool_calls.append(ToolCall(name=fn_name, arguments=fn_args, call_id=f"gem-{idx}"))
+                    tool_calls.append(
+                        ToolCall(name=fn_name, arguments=fn_args, call_id=f"gem-{idx}")
+                    )
 
         content = strip_thinking_tags("\n".join(text_parts))
         if not tool_calls and content and tools:

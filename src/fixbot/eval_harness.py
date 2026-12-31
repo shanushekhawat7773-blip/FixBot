@@ -89,7 +89,9 @@ def load_bug_cases(manifest_path: str | Path) -> list[BugCase]:
                 continue
             raw = json.loads(line)
             if "bug_id" not in raw or "test_cmd" not in raw:
-                raise ValueError(f"Manifest {path}:{line_no} missing required 'bug_id' or 'test_cmd'.")
+                raise ValueError(
+                    f"Manifest {path}:{line_no} missing required 'bug_id' or 'test_cmd'."
+                )
             cases.append(
                 BugCase(
                     bug_id=str(raw["bug_id"]),

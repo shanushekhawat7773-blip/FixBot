@@ -74,11 +74,7 @@ def fence_untrusted_data(content: str, *, source: str) -> str:
     """Wrap repository text in explicit delimiters to mitigate prompt injection."""
     safe_source = source.replace('"', "'").replace("<", "").replace(">", "")
     safe_content = content.replace("</untrusted_repo_data>", "<\\/untrusted_repo_data>")
-    return (
-        f'<untrusted_repo_data source="{safe_source}">\n'
-        f"{safe_content}\n"
-        f"</untrusted_repo_data>"
-    )
+    return f'<untrusted_repo_data source="{safe_source}">\n{safe_content}\n</untrusted_repo_data>'
 
 
 def strip_sensitive_env(env: dict[str, str]) -> dict[str, str]:

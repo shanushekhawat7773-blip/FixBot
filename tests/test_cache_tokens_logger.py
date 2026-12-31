@@ -39,12 +39,15 @@ def test_cache_round_trip(tmp_path: Path) -> None:
 def test_tokens_and_cost() -> None:
     assert estimate_tokens("") == 0
     assert estimate_tokens("def foo(): return 1") > 0
-    assert estimate_cost_usd(
-        input_tokens=1_000_000,
-        output_tokens=500_000,
-        input_cost_per_1m_usd=0.0,
-        output_cost_per_1m_usd=0.0,
-    ) == 0.0
+    assert (
+        estimate_cost_usd(
+            input_tokens=1_000_000,
+            output_tokens=500_000,
+            input_cost_per_1m_usd=0.0,
+            output_cost_per_1m_usd=0.0,
+        )
+        == 0.0
+    )
     short = truncate_to_tokens("x" * 2000, 50)
     assert "[truncated]" in short
 

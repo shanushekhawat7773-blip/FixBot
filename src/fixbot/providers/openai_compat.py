@@ -124,7 +124,11 @@ class OpenAICompatProvider(LLMProvider):
             if isinstance(raw_args, str):
                 try:
                     loaded = json.loads(raw_args) if raw_args.strip() else {}
-                    parsed_args = loaded if isinstance(loaded, dict) else {"_raw_json_error": "expected object"}
+                    parsed_args = (
+                        loaded
+                        if isinstance(loaded, dict)
+                        else {"_raw_json_error": "expected object"}
+                    )
                 except json.JSONDecodeError as exc:
                     parsed_args = {"_raw_json_error": str(exc)}
             elif isinstance(raw_args, dict):
@@ -133,7 +137,9 @@ class OpenAICompatProvider(LLMProvider):
                 parsed_args = {"_raw_json_error": "unsupported argument payload"}
             if fn_name:
                 tool_calls.append(
-                    ToolCall(name=fn_name, arguments=parsed_args, call_id=str(tc.get("id", f"tc-{idx}")))
+                    ToolCall(
+                        name=fn_name, arguments=parsed_args, call_id=str(tc.get("id", f"tc-{idx}"))
+                    )
                 )
 
         if not tool_calls and content and tools:
